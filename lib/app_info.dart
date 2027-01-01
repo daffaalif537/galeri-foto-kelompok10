@@ -1,1 +1,3 @@
-const String appTitle = 'Galeri Foto izul muttaqin';
+fitur/halaman-galeri
+const String appTitle = 'Galeri Foto - dapajmk';
+main
