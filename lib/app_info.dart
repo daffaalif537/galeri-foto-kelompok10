@@ -1,3 +1,1 @@
-fitur/halaman-galeri
-const String appTitle = 'Galeri Foto - dapajmk';
-main
+const String appTitle = 'Galeri Foto new year new me';
