@@ -18,12 +18,13 @@ class _FormPhotoPageState extends State<FormPhotoPage> {
   late final TextEditingController _deskripsi;
   XFile? _gambarBaru;
   bool _menyimpan = false;
+  bool get _modeEdit => widget.photo != null;
 
   @override
   void initState() {
     super.initState();
-    _judul = TextEditingController();
-    _deskripsi = TextEditingController();
+    _judul = TextEditingController(text: widget.photo?.title ?? '');
+    _deskripsi = TextEditingController(text: widget.photo?.description ?? '');
   }
 
   @override
@@ -47,7 +48,7 @@ class _FormPhotoPageState extends State<FormPhotoPage> {
 
   Future<void> _simpan() async {
     if (!_formKey.currentState!.validate()) return;
-    if (_gambarBaru == null) {
+    if (!_modeEdit && _gambarBaru == null) {
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Pilih gambar terlebih dahulu')));
       return;
@@ -57,8 +58,16 @@ class _FormPhotoPageState extends State<FormPhotoPage> {
       final judul = _judul.text.trim();
       final deskripsi =
       _deskripsi.text.trim().isEmpty ? null : _deskripsi.text.trim();
-      await photoService.createPhoto(
-          title: judul, description: deskripsi, image: _gambarBaru!);
+      if (_modeEdit) {
+        await photoService.updatePhoto(
+            photo: widget.photo!,
+            title: judul,
+            description: deskripsi,
+            newImage: _gambarBaru);
+      } else {
+        await photoService.createPhoto(
+            title: judul, description: deskripsi, image: _gambarBaru!);
+      }
       if (!mounted) return;
       ScaffoldMessenger.of(context)
           .showSnackBar(const SnackBar(content: Text('Foto tersimpan')));
@@ -76,13 +85,16 @@ class _FormPhotoPageState extends State<FormPhotoPage> {
     if (_gambarBaru != null) {
       return Image.file(File(_gambarBaru!.path), fit: BoxFit.cover);
     }
+    if (_modeEdit) {
+      return Image.network(widget.photo!.imageUrl, fit: BoxFit.cover);
+    }
     return const Center(child: Text('Belum ada gambar'));
   }
 
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(title: const Text('Tambah Foto')),
+      appBar: AppBar(title: Text(_modeEdit ? 'Edit Foto' : 'Tambah Foto')),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -136,7 +148,12 @@ class _FormPhotoPageState extends State<FormPhotoPage> {
             const SizedBox(height: 16),
             FilledButton(
               onPressed: _menyimpan ? null : _simpan,
-              child: const Text('Simpan'),
+              child: _menyimpan
+                  ? const SizedBox(
+                  height: 20,
+                  width: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2))
+                  : const Text('Simpan'),
             ),
           ],
         ),
